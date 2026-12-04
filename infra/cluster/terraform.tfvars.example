@@ -1,0 +1,13 @@
+# Copiar a terraform.tfvars (ignorado por git) y ajustar.
+aws_profile = "tu-perfil"
+owner       = "tu-nombre"
+ttl         = "2026-12-31"
+
+root_domain_name = "example.com" # zona raíz en Cloudflare
+dns_subdomain    = "demo"        # → bog.demo.example.com / iad.demo.example.com
+
+# Recomendado: limitar el API server a tu IP (curl -s ifconfig.me)
+# allowed_cidrs = ["203.0.113.10/32"]
+
+# Acceso admin adicional al clúster (access entries)
+# admin_principal_arns = ["arn:aws:iam::<cuenta>:role/<rol>"]

@@ -1,0 +1,129 @@
+# Dos ALB: uno DENTRO de la Local Zone (subnet explícita) y otro en la región.
+# Cada ALB agrupa dos Ingress: /data (StatefulSet) y / (Deployment).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: app-bog
+  namespace: demo
+  annotations:
+    alb.ingress.kubernetes.io/group.name: ${PROJECT}-bog
+    alb.ingress.kubernetes.io/group.order: "20"
+    alb.ingress.kubernetes.io/load-balancer-name: ${PROJECT}-bog
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/subnets: ${BOG_PUBLIC_SUBNET}
+    alb.ingress.kubernetes.io/certificate-arn: ${CERT_ARN}
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz
+    alb.ingress.kubernetes.io/target-group-attributes: deregistration_delay.timeout_seconds=15
+    alb.ingress.kubernetes.io/tags: project=${PROJECT},owner=${OWNER},ttl=${TTL},site=bog
+spec:
+  ingressClassName: alb
+  rules:
+    - host: ${HOST_BOG}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: app-bog
+                port:
+                  name: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: datos-bog
+  namespace: datos
+  annotations:
+    alb.ingress.kubernetes.io/group.name: ${PROJECT}-bog
+    alb.ingress.kubernetes.io/group.order: "10"
+    alb.ingress.kubernetes.io/load-balancer-name: ${PROJECT}-bog
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/subnets: ${BOG_PUBLIC_SUBNET}
+    alb.ingress.kubernetes.io/certificate-arn: ${CERT_ARN}
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz
+    alb.ingress.kubernetes.io/target-group-attributes: deregistration_delay.timeout_seconds=15
+    alb.ingress.kubernetes.io/tags: project=${PROJECT},owner=${OWNER},ttl=${TTL},site=bog
+spec:
+  ingressClassName: alb
+  rules:
+    - host: ${HOST_BOG}
+      http:
+        paths:
+          - path: /data
+            pathType: Prefix
+            backend:
+              service:
+                name: datos-bog
+                port:
+                  name: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: app-iad
+  namespace: demo
+  annotations:
+    alb.ingress.kubernetes.io/group.name: ${PROJECT}-iad
+    alb.ingress.kubernetes.io/group.order: "20"
+    alb.ingress.kubernetes.io/load-balancer-name: ${PROJECT}-iad
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/subnets: ${REGIONAL_PUBLIC_SUBNETS}
+    alb.ingress.kubernetes.io/certificate-arn: ${CERT_ARN}
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz
+    alb.ingress.kubernetes.io/target-group-attributes: deregistration_delay.timeout_seconds=15
+    alb.ingress.kubernetes.io/tags: project=${PROJECT},owner=${OWNER},ttl=${TTL},site=iad
+spec:
+  ingressClassName: alb
+  rules:
+    - host: ${HOST_IAD}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: app-iad
+                port:
+                  name: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: datos-iad
+  namespace: datos-contraste
+  annotations:
+    alb.ingress.kubernetes.io/group.name: ${PROJECT}-iad
+    alb.ingress.kubernetes.io/group.order: "10"
+    alb.ingress.kubernetes.io/load-balancer-name: ${PROJECT}-iad
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/subnets: ${REGIONAL_PUBLIC_SUBNETS}
+    alb.ingress.kubernetes.io/certificate-arn: ${CERT_ARN}
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz
+    alb.ingress.kubernetes.io/target-group-attributes: deregistration_delay.timeout_seconds=15
+    alb.ingress.kubernetes.io/tags: project=${PROJECT},owner=${OWNER},ttl=${TTL},site=iad
+spec:
+  ingressClassName: alb
+  rules:
+    - host: ${HOST_IAD}
+      http:
+        paths:
+          - path: /data
+            pathType: Prefix
+            backend:
+              service:
+                name: datos-iad
+                port:
+                  name: http

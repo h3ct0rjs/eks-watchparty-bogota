@@ -1,0 +1,13 @@
+# Intento de violar la residencia: un PVC del namespace de datos que pide un
+# volumen en us-east-1. El API server debe rechazarlo (make demo-residency).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: fuga-a-virginia
+  namespace: datos
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: ebs-virginia
+  resources:
+    requests:
+      storage: 1Gi

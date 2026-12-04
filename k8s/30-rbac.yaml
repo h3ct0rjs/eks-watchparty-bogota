@@ -1,0 +1,40 @@
+# La app lee: su nodo (zona y tipo de instancia) y su PVC/PV (ID del volumen EBS).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: eks2600-app
+rules:
+  - apiGroups: [""]
+    resources: ["nodes", "persistentvolumes", "persistentvolumeclaims"]
+    verbs: ["get"]
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: app
+  namespace: demo
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: app
+  namespace: datos
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: app
+  namespace: datos-contraste
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: eks2600-app
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: eks2600-app
+subjects:
+  - { kind: ServiceAccount, name: app, namespace: demo }
+  - { kind: ServiceAccount, name: app, namespace: datos }
+  - { kind: ServiceAccount, name: app, namespace: datos-contraste }

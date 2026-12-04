@@ -1,0 +1,93 @@
+# Guardarraíles de residencia con ValidatingAdmissionPolicy (nativo, sin instalar nada).
+# Aplican a los namespaces con label residencia=colombia.
+
+# 1) Los PVC solo pueden usar la StorageClass de Bogotá.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: residencia-pvc
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["persistentvolumeclaims"]
+  validations:
+    - expression: "has(object.spec.storageClassName) && object.spec.storageClassName == 'ebs-bogota'"
+      message: "Residencia de datos: en este namespace los PVC deben usar la StorageClass 'ebs-bogota' (volúmenes solo en ${BOG_ZONE})."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: residencia-pvc
+spec:
+  policyName: residencia-pvc
+  validationActions: ["Deny"]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        residencia: colombia
+---
+# 2) Los pods deben correr en nodos de Bogotá.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: residencia-pods
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+  validations:
+    - expression: "has(object.spec.nodeSelector) && 'site' in object.spec.nodeSelector && object.spec.nodeSelector['site'] == 'bogota'"
+      message: "Residencia de datos: en este namespace los pods deben llevar nodeSelector site=bogota."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: residencia-pods
+spec:
+  policyName: residencia-pods
+  validationActions: ["Deny"]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        residencia: colombia
+---
+# 3) Nadie puede redefinir 'ebs-bogota' para que apunte a otra zona.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: residencia-storageclass
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: ["storage.k8s.io"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["storageclasses"]
+  matchConditions:
+    - name: solo-ebs-bogota
+      expression: "object.metadata.name == 'ebs-bogota'"
+  validations:
+    - expression: "object.volumeBindingMode == 'WaitForFirstConsumer'"
+      message: "'ebs-bogota' debe usar WaitForFirstConsumer."
+    - expression: >-
+        has(object.allowedTopologies) && size(object.allowedTopologies) > 0 &&
+        object.allowedTopologies.all(t, t.matchLabelExpressions.all(e,
+        e.key == 'topology.kubernetes.io/zone' && e.values.all(v, v == '${BOG_ZONE}')))
+      message: "'ebs-bogota' solo puede permitir la zona ${BOG_ZONE}."
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: residencia-storageclass
+spec:
+  policyName: residencia-storageclass
+  validationActions: ["Deny"]

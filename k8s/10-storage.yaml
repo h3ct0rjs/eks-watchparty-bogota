@@ -1,0 +1,35 @@
+# Volúmenes EBS creados DENTRO de la Local Zone de Bogotá.
+# WaitForFirstConsumer: el volumen se crea donde ya está programado el pod.
+# allowedTopologies: aunque el pod se moviera, el volumen no puede nacer fuera.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: ebs-bogota
+provisioner: ebs.csi.aws.com
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete
+allowedTopologies:
+  - matchLabelExpressions:
+      - key: topology.kubernetes.io/zone
+        values: ["${BOG_ZONE}"]
+parameters:
+  type: gp3
+  encrypted: "true"
+  tagSpecification_1: "site=bogota"
+---
+# Contraste: mismo tipo de volumen, en una AZ de la región.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: ebs-virginia
+provisioner: ebs.csi.aws.com
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete
+allowedTopologies:
+  - matchLabelExpressions:
+      - key: topology.kubernetes.io/zone
+        values: ["${IAD_ZONE}"]
+parameters:
+  type: gp3
+  encrypted: "true"
+  tagSpecification_1: "site=virginia"

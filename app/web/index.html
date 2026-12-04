@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>EKS a 2.600 metros</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>EKS a 2.600 metros</h1>
+        <p class="sub">Un clúster, dos sitios: Local Zone de Bogotá y región N. Virginia</p>
+      </div>
+      <p id="served" class="served" aria-live="polite">Conectando…</p>
+    </header>
+
+    <main>
+      <section aria-labelledby="t-lat">
+        <div class="section-head">
+          <h2 id="t-lat">Latencia desde tu dispositivo</h2>
+          <form id="run-form" class="controls">
+            <label>Endpoint
+              <select id="endpoint">
+                <option value="/ping">/ping — ida y vuelta mínima</option>
+                <option value="/local">/local — trabajo en memoria</option>
+                <option value="/regional">/regional — llama a DynamoDB (us-east-1)</option>
+                <option value="/cross">/cross — llama al otro sitio</option>
+              </select>
+            </label>
+            <label>Peticiones
+              <input id="count" type="number" min="10" max="1000" step="10" value="100" inputmode="numeric" />
+            </label>
+            <button id="run" type="submit">Lanzar</button>
+          </form>
+        </div>
+        <div id="sites" class="sites"></div>
+        <figure>
+          <canvas id="hist" height="220" role="img" aria-label="Histograma de tiempos de respuesta por sitio"></canvas>
+          <figcaption id="hist-caption">
+            Histograma de tiempos de respuesta (ms). Se descarta la primera petición de cada sitio, que incluye la conexión.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section aria-labelledby="t-ping">
+        <h2 id="t-ping">«Ping» HTTP</h2>
+        <p class="note">
+          <strong>Esto no es ICMP.</strong> Los ALB no responden <code>ping</code>. Aquí se mide, por HTTPS desde tu
+          navegador: el <em>tiempo de conexión</em> (TCP + TLS, solo en una conexión nueva) y el
+          <em>tiempo de respuesta</em> (desde que sale la petición hasta el primer byte) sobre 8 peticiones a <code>/ping</code>.
+        </p>
+        <button id="ping-run" type="button">Hacer ping HTTP</button>
+        <div id="ping" class="sites"></div>
+      </section>
+
+      <section aria-labelledby="t-srv">
+        <h2 id="t-srv">Medido desde los pods</h2>
+        <p class="note">
+          Tiempos tomados dentro de cada pod, sin tu red de por medio: hacia un servicio que solo existe en la región
+          y hacia el pod del otro sitio.
+        </p>
+        <div class="controls">
+          <button id="regional-run" type="button">/regional</button>
+          <button id="cross-run" type="button">/cross</button>
+        </div>
+        <div id="server" class="sites"></div>
+      </section>
+
+      <section aria-labelledby="t-res">
+        <h2 id="t-res">Residencia de datos</h2>
+        <p class="note">
+          Escribe un registro. Queda en un volumen EBS; la zona del volumen la responde la API de EC2, no Kubernetes.
+        </p>
+        <form id="write-form" class="controls">
+          <label class="grow">Registro
+            <input id="texto" type="text" maxlength="200" placeholder="Hola desde el Watch Party" required />
+          </label>
+          <div id="write-buttons" class="controls"></div>
+        </form>
+        <p id="write-result" class="result" aria-live="polite"></p>
+        <div id="evidence" class="sites"></div>
+        <details>
+          <summary>Lo que <strong>no</strong> queda en Colombia</summary>
+          <ul>
+            <li>Control plane de EKS y etcd (objetos de Kubernetes, incluidos Secrets y ConfigMaps): us-east-1.</li>
+            <li>Imágenes de contenedor en ECR, certificados en ACM y DNS en Route 53: regionales o globales.</li>
+            <li>Tabla de DynamoDB de <code>/regional</code> y cualquier log enviado a CloudWatch: us-east-1.</li>
+            <li>Llaves KMS que cifran el volumen, y las llamadas a la API de EC2/EBS: us-east-1.</li>
+            <li>La salida a internet de los nodos de Bogotá pasa por el NAT Gateway regional.</li>
+          </ul>
+        </details>
+      </section>
+    </main>
+
+    <footer>AWS re:Invent Watch Party · demo reproducible con <code>make up</code> / <code>make down</code></footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

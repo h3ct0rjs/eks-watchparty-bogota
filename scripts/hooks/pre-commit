@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Bloquea el commit si lo staged contiene archivos sensibles o secretos.
+# Instalar: make hooks
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+bad="$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(\.tfstate(\..*)?$|\.tfvars$|\.tfvars\.json$|(^|/)\.envrc$|(^|/)\.env$|(^|/)\.kube/|kubeconfig|(^|/)\.build/|\.pem$|\.key$|\.p12$|id_rsa|\.bak-|(^|/)tfplan$)' || true)"
+if [ -n "$bad" ]; then echo "✖ Archivos sensibles en el commit:"; echo "$bad" | sed 's/^/    /'; exit 1; fi
+
+# El token real de Cloudflare no puede aparecer en ningún archivo staged.
+if [ -f .envrc ]; then
+  tok="$(. ./.envrc >/dev/null 2>&1; printf %s "${TF_VAR_cloudflare_api_token:-}")"
+  if [ -n "$tok" ] && [ "$tok" != "REEMPLAZAR" ] && git grep --cached -qF -- "$tok"; then
+    echo "✖ El token de Cloudflare aparece en: $(git grep --cached -lF -- "$tok" | tr '\n' ' ')"; exit 1; fi
+fi
+
+if git grep --cached -nIE '(AKIA|ASIA)[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY|arn:aws:[a-z0-9-]*:[a-z0-9-]*:[0-9]{12}:' >/dev/null; then
+  echo "✖ Llave, clave privada o ARN con ID de cuenta en lo staged:"; git grep --cached -nIE '(AKIA|ASIA)[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY|arn:aws:[a-z0-9-]*:[a-z0-9-]*:[0-9]{12}:' | cut -c1-120; exit 1; fi
+
+if command -v gitleaks >/dev/null; then gitleaks git --staged --redact --no-banner
+elif docker info >/dev/null 2>&1; then docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --staged --redact --no-banner
+else echo "✖ No hay gitleaks ni Docker para escanear secretos. Instala gitleaks (brew install gitleaks)."; exit 1; fi
+echo "✔ pre-commit: sin secretos ni archivos sensibles"

@@ -1,0 +1,4 @@
+# Copiar a .envrc (ignorado por git) y cargar con direnv o `source .envrc`.
+# Token de Cloudflare con Zone:Read + DNS:Edit sobre la zona raíz.
+# Crear en https://dash.cloudflare.com/profile/api-tokens
+export TF_VAR_cloudflare_api_token="REEMPLAZAR"

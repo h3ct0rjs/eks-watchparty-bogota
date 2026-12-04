@@ -1,0 +1,45 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+terraform.tfvars
+*.auto.tfvars
+# Credenciales y kubeconfig
+.envrc
+.env
+.kube/
+kubeconfig*
+*.pem
+# Build
+.build/
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# Reportes generados (se conserva docs/evidencia)
+reports/*
+!reports/.gitkeep
+.DS_Store
+# Más estricto para un repo público
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+.terraform.tfstate.lock.info
+.terraformrc
+terraform.rc
+.env.*
+!.envrc.example
+*.key
+*.p12
+id_rsa*
+.aws/
+.claude/
+# Evidencia de las corridas: se genera en local y no se publica
+docs/evidencia/

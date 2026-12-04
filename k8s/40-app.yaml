@@ -1,0 +1,152 @@
+# La MISMA imagen en los dos sitios. Lo único que cambia es dónde se programa.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-bog
+  namespace: demo
+  labels: { app: app-bog, site: bogota }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: app-bog }
+  template:
+    metadata:
+      labels: { app: app-bog, site: bogota }
+    spec:
+      serviceAccountName: app
+      nodeSelector:
+        site: bogota
+      tolerations:
+        - { key: site, operator: Equal, value: bogota, effect: NoSchedule }
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: app
+          image: ${IMAGE}
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - { name: SITE, value: bogota }
+            - { name: PEER_SITE, value: virginia }
+            - { name: PEER_URL, value: "http://app-iad.demo.svc.cluster.local" }
+            - { name: AWS_REGION, value: "${AWS_REGION}" }
+            - { name: DDB_TABLE, value: "${DDB_TABLE}" }
+            - { name: PROJECT_TAG, value: "${PROJECT}" }
+            - { name: OWNER_TAG, value: "${OWNER}" }
+            - { name: TTL_TAG, value: "${TTL}" }
+            - name: SITES_JSON
+              value: '{"bogota":"https://${HOST_BOG}","virginia":"https://${HOST_IAD}"}'
+            - name: NODE_NAME
+              valueFrom: { fieldRef: { fieldPath: spec.nodeName } }
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - name: POD_NAMESPACE
+              valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-bog
+  namespace: demo
+  labels: { app: app-bog }
+spec:
+  selector: { app: app-bog }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-iad
+  namespace: demo
+  labels: { app: app-iad, site: virginia }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: app-iad }
+  template:
+    metadata:
+      labels: { app: app-iad, site: virginia }
+    spec:
+      serviceAccountName: app
+      nodeSelector:
+        site: virginia
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: app
+          image: ${IMAGE}
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - { name: SITE, value: virginia }
+            - { name: PEER_SITE, value: bogota }
+            - { name: PEER_URL, value: "http://app-bog.demo.svc.cluster.local" }
+            - { name: AWS_REGION, value: "${AWS_REGION}" }
+            - { name: DDB_TABLE, value: "${DDB_TABLE}" }
+            - { name: PROJECT_TAG, value: "${PROJECT}" }
+            - { name: OWNER_TAG, value: "${OWNER}" }
+            - { name: TTL_TAG, value: "${TTL}" }
+            - name: SITES_JSON
+              value: '{"bogota":"https://${HOST_BOG}","virginia":"https://${HOST_IAD}"}'
+            - name: NODE_NAME
+              valueFrom: { fieldRef: { fieldPath: spec.nodeName } }
+            - name: POD_NAME
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+            - name: POD_NAMESPACE
+              valueFrom: { fieldRef: { fieldPath: metadata.namespace } }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 20
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app-iad
+  namespace: demo
+  labels: { app: app-iad }
+spec:
+  selector: { app: app-iad }
+  ports:
+    - { name: http, port: 80, targetPort: http }
